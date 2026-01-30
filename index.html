@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diana Dashboard | Intelligence</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { 
+                extend: { 
+                    colors: { 
+                        dark: { 900: '#0b0b0f', 800: '#12121a', 700: '#1c1c26' }, 
+                        brand: { primary: '#6366f1' } 
+                    } 
+                } 
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #0b0b0f; color: #e5e7eb; -webkit-font-smoothing: antialiased; }
+        
+        .glass-card { 
+            background: rgba(18, 18, 26, 0.8); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .filter-group {
+            display: flex;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-filter {
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #94a3b8;
+        }
+
+        .btn-filter:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+        .btn-filter.active { 
+            background: #6366f1; 
+            color: white; 
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .date-input-wrapper {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 8px 16px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: border 0.3s ease;
+        }
+        .date-input-wrapper:focus-within { border-color: #6366f1; }
+
+        .privacy-blur { filter: blur(12px); transition: filter 0.3s ease; }
+        .privacy-active .privacy-blur { filter: blur(0); }
+        .spin-anim { animation: spin 0.8s ease-in-out; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <header class="border-b border-white/5 bg-dark-900/80 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-brand-primary to-indigo-400 flex items-center justify-center shadow-xl shadow-brand-primary/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black uppercase italic tracking-tighter leading-none">Diana <span class="text-brand-primary">Dash</span></h1>
+                    <span class="text-[10px] text-gray-500 font-bold tracking-widest uppercase">Intelligence Unit</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <div class="filter-group">
+                    <button onclick="setQuickRange('2026-01-27', '2026-01-28')" class="btn-filter" id="btn2728">27-28 Jan</button>
+                    <button onclick="setQuickRange('2026-01-29', '2026-01-29')" class="btn-filter active" id="btn29">Hoje</button>
+                    <button onclick="setQuickRange('2026-01-27', '2026-01-29')" class="btn-filter" id="btnAll">Tudo</button>
+                </div>
+
+                <div class="date-input-wrapper">
+                    <svg class="w-4 h-4 text-brand-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <input type="text" id="datePicker" class="bg-transparent border-none text-[11px] font-bold w-32 focus:outline-none text-white cursor-pointer placeholder-gray-500" placeholder="SELECIONAR DIA">
+                </div>
+                
+                <button onclick="manualRefresh()" class="p-3 bg-brand-primary/10 hover:bg-brand-primary hover:text-white border border-brand-primary/20 rounded-xl text-brand-primary transition-all active:scale-90">
+                    <svg id="refreshIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 mt-10 pb-12">
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <div class="glass-card p-8 rounded-[32px] relative overflow-hidden group">
+                <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-2 block">Mensagens</span>
+                <span id="statTotal" class="text-5xl font-black text-white tracking-tighter">0</span>
+            </div>
+            <div class="glass-card p-8 rounded-[32px] relative overflow-hidden group">
+                <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-2 block">Contatos</span>
+                <span id="statContacts" class="text-5xl font-black text-white tracking-tighter">0</span>
+            </div>
+            <div class="glass-card p-8 rounded-[32px] border-l-4 border-brand-primary">
+                <span class="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-2 block">Visualizando</span>
+                <span id="currentViewDate" class="text-sm font-bold text-brand-primary font-mono bg-brand-primary/10 py-2 px-4 rounded-lg self-start">Sincronizando...</span>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            <div class="glass-card p-8 rounded-[32px]">
+                <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 flex items-center gap-2">Assuntos</h3>
+                <div class="h-[300px]"><canvas id="chartThemes"></canvas></div>
+            </div>
+            <div class="glass-card p-8 rounded-[32px]">
+                <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 flex items-center gap-2">Atividade</h3>
+                <div class="h-[300px]"><canvas id="chartHours"></canvas></div>
+            </div>
+        </section>
+
+        <section id="tableContainer" class="glass-card rounded-[32px] overflow-hidden">
+            <div class="p-6 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                <h3 class="font-bold uppercase text-[10px] tracking-widest text-gray-400 italic">Logs de Atividade</h3>
+                <button onclick="document.getElementById('tableContainer').classList.toggle('privacy-active')" class="text-gray-500 hover:text-white transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-width="2"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-width="2"/></svg>
+                </button>
+            </div>
+            <div class="overflow-x-auto max-h-[500px]">
+                <table class="w-full text-left text-sm">
+                    <thead class="sticky top-0 bg-dark-800 text-gray-500 border-b border-white/10 z-10">
+                        <tr>
+                            <th class="px-8 py-4 font-black text-[10px] uppercase">Timeline</th>
+                            <th class="px-8 py-4 font-black text-[10px] uppercase">Usuário</th>
+                            <th class="px-8 py-4 font-black text-[10px] uppercase">Conteúdo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-white/5"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vREobtox2U2sic5HYT1NjCmFC6EBt434ddWmIjx-4KOrATShXPuOxtfboZfNnp7nAmYQoN8rruSb98B/pub?gid=0&single=true&output=csv';
+        
+        const TEMAS = {
+            "ENEAGRAMAS": ["eneagrama", "tipo 1", "tipo 2", "tipo 3", "tipo 4", "tipo 5", "tipo 6", "tipo 7", "tipo 8", "tipo 9", "personalidade", "perfil", "asa"],
+            "RELACIONAMENTO": ["amor", "namoro", "casamento", "sentimento", "brigamos", "gosto de", "crush", "ex", "relacionamento", "conversa", "paixão"],
+            "TECH/CODE": ["codigo", "python", "js", "erro", "api", "html", "css", "programar", "dev"],
+            "COMIDA": ["fome", "pizza", "carne", "comer", "almoço", "lanche", "restaurante", "receita"],
+            "TRABALHO": ["pix", "dinheiro", "venda", "trampo", "chefe", "escritório", "reunião", "salário"],
+            "SAUDE": ["treino", "academia", "sono", "cansado", "dieta", "meditação", "saúde", "dor"],
+            "FUN": ["filme", "série", "jogo", "música", "spotify", "youtube", "assistir", "game"],
+            "SOCIAL": ["oi", "olá", "bom dia", "boa tarde", "boa noite", "tudo bem", "eai"]
+        };
+
+        let charts = {};
+        let currentRange = { start: '2026-01-29', end: '2026-01-29' };
+
+        async function fetchData() {
+            try {
+                const res = await fetch(`${CSV_URL}&nocache=${Date.now()}`, { cache: "no-store" });
+                const csv = await res.text();
+                const data = csv.split(/\r?\n/).slice(1).map(line => {
+                    const c = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                    if (c.length < 3) return null;
+                    const tsRaw = c[1].replace(/"/g,'').trim();
+                    let isoDate;
+                    if (tsRaw.includes('/')) {
+                        const [datePart] = tsRaw.split(' ');
+                        const [d, m, y] = datePart.split('/');
+                        isoDate = `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`;
+                    } else {
+                        isoDate = tsRaw.split(/[ T]/)[0];
+                    }
+                    return { nome: c[0].replace(/"/g,''), ts: tsRaw, isoDate: isoDate, msg: c[2].replace(/"/g,'') };
+                }).filter(d => d && d.isoDate);
+
+                updateDashboard(data);
+                
+                const labelStart = currentRange.start.split('-').reverse().join('/');
+                const labelEnd = currentRange.end.split('-').reverse().join('/');
+                document.getElementById('currentViewDate').textContent = labelStart === labelEnd ? labelStart : `${labelStart} — ${labelEnd}`;
+                
+            } catch (e) { console.error("Sync Error:", e); }
+        }
+
+        function updateDashboard(data) {
+            const filtered = data.filter(d => d.isoDate >= currentRange.start && d.isoDate <= currentRange.end);
+            document.getElementById('statTotal').innerText = filtered.length;
+            document.getElementById('statContacts').innerText = new Set(filtered.map(d => d.nome)).size;
+
+            let catCounts = {};
+            Object.keys(TEMAS).forEach(t => catCounts[t] = 0);
+            let hourCounts = Array(24).fill(0);
+            
+            filtered.forEach(d => {
+                const text = d.msg.toLowerCase();
+                for (const [t, p] of Object.entries(TEMAS)) {
+                    if (p.some(word => text.includes(word))) catCounts[t]++;
+                }
+                const timePart = d.ts.split(/[ T]/)[1];
+                if (timePart) {
+                    const hour = parseInt(timePart.split(':')[0]);
+                    if (!isNaN(hour)) hourCounts[hour]++;
+                }
+            });
+
+            renderCharts(catCounts, hourCounts);
+            
+            document.getElementById('tableBody').innerHTML = filtered.slice().reverse().map(r => `
+                <tr class="hover:bg-white/[0.02] transition-colors group">
+                    <td class="px-8 py-4 font-mono text-brand-primary text-[10px] font-bold">
+                        ${r.isoDate.split('-').slice(1).reverse().join('/')} <span class="text-gray-600 ml-1">${r.ts.split(/[ T]/)[1]?.substring(0,5)}</span>
+                    </td>
+                    <td class="px-8 py-4 font-bold text-gray-200 privacy-blur">${r.nome}</td>
+                    <td class="px-8 py-4 text-gray-400 privacy-blur leading-relaxed">${r.msg}</td>
+                </tr>
+            `).join('');
+        }
+
+        function setQuickRange(start, end) {
+            currentRange.start = start;
+            currentRange.end = end;
+            document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+            if(start === '2026-01-27' && end === '2026-01-28') document.getElementById('btn2728').classList.add('active');
+            if(start === '2026-01-29') document.getElementById('btn29').classList.add('active');
+            if(start === '2026-01-27' && end === '2026-01-29') document.getElementById('btnAll').classList.add('active');
+            fetchData();
+        }
+
+        function renderCharts(cats, hours) {
+            const themesCtx = document.getElementById('chartThemes').getContext('2d');
+            const hoursCtx = document.getElementById('chartHours').getContext('2d');
+
+            if (!charts.themes) {
+                charts.themes = new Chart(themesCtx, {
+                    type: 'bar',
+                    data: { 
+                        labels: Object.keys(cats), 
+                        datasets: [{ data: Object.values(cats), backgroundColor: '#6366f1', borderRadius: 6, barThickness: 12 }] 
+                    },
+                    options: { 
+                        indexAxis: 'y', responsive: true, maintainAspectRatio: false, 
+                        plugins: { legend: { display: false } },
+                        scales: { 
+                            x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { display: false } },
+                            y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 10, weight: '600' } } }
+                        }
+                    }
+                });
+            } else {
+                charts.themes.data.datasets[0].data = Object.values(cats);
+                charts.themes.update();
+            }
+
+            if (!charts.hours) {
+                charts.hours = new Chart(hoursCtx, {
+                    type: 'line',
+                    data: { 
+                        labels: Array.from({length: 24}, (_, i) => `${i}h`), 
+                        datasets: [{ 
+                            data: hours, borderColor: '#6366f1', 
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            fill: true, tension: 0.4, pointRadius: 0, borderWidth: 3
+                        }] 
+                    },
+                    options: { 
+                        responsive: true, maintainAspectRatio: false, 
+                        plugins: { legend: { display: false } },
+                        scales: { 
+                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748b', font: { size: 10 } } },
+                            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10 } } }
+                        }
+                    }
+                });
+            } else {
+                charts.hours.data.datasets[0].data = hours;
+                charts.hours.update();
+            }
+        }
+
+        function manualRefresh() {
+            document.getElementById('refreshIcon').classList.add('spin-anim');
+            fetchData().then(() => setTimeout(() => document.getElementById('refreshIcon').classList.remove('spin-anim'), 800));
+        }
+
+        // CALENDÁRIO: Apenas um dia (single)
+        flatpickr("#datePicker", { 
+            locale: "pt", 
+            mode: "single", // Mudança para um único dia
+            maxDate: "today",
+            minDate: "2026-01-27",
+            dateFormat: "Y-m-d", 
+            theme: "dark",
+            onChange: (selectedDates) => {
+                if (selectedDates.length === 1) {
+                    const selected = selectedDates[0].toISOString().split('T')[0];
+                    currentRange.start = selected;
+                    currentRange.end = selected;
+                    document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('active'));
+                    fetchData();
+                }
+            }
+        });
+
+        setInterval(fetchData, 30000);
+        fetchData();
+    </script>
+</body>
+</html>
